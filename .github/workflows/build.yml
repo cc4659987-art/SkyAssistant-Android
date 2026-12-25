@@ -20,9 +20,9 @@ jobs:
       VERSION_CODE: ${{ github.event.inputs.version_code || '3' }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -42,14 +42,40 @@ jobs:
           javac -d out app/src/main/java/com/sky/assistant/AppMatcher.java tools/MatcherTest.java
           java -cp out com.sky.assistant.MatcherTest
 
-      - name: Build debug APK
+      - name: Prepare release keystore
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
-          ./gradlew assembleDebug -PversionCodeOverride="$VERSION_CODE"
+          test -n "$SIGNING_KEYSTORE_BASE64"
+          echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/skyassistant-release.p12"
+          test -s "$RUNNER_TEMP/skyassistant-release.p12"
+          chmod 600 "$RUNNER_TEMP/skyassistant-release.p12"
+
+      - name: Build APKs
+        env:
+          SIGNING_KEYSTORE_FILE: ${{ runner.temp }}/skyassistant-release.p12
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleDebug assembleRelease -PversionCodeOverride="$VERSION_CODE"
+
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk "dist/SkyAssistant-debug-vc$VERSION_CODE.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/SkyAssistant-release-vc$VERSION_CODE.apk"
+
+      - name: Verify release signature
+        run: |
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs dist/SkyAssistant-release-vc"$VERSION_CODE".apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SkyAssistant-debug
-          path: dist/SkyAssistant-debug-*.apk
+          name: SkyAssistant-APKs
+          path: dist/*.apk
           if-no-files-found: error
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/skyassistant-release.p12"
