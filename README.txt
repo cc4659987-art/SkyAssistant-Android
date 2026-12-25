@@ -1,22 +1,64 @@
-Sky Assistant (Android)
+SkyAssistant - Android
 
-Build on a computer: open this folder in Android Studio, then Run.
-Build online: upload all files (including the .github folder) to a GitHub repository,
-open Actions > Build APK, and download SkyAssistant-apk.
+Project:
+Native Android voice assistant.
+Package: com.sky.assistant
 
-First use: tap Start, allow Microphone, allow "Display over other apps", tap Start again.
-Voice commands: "open / launch / go to <app name>", "search ...", "send message ...", "turn on Wi-Fi".
-Listening continues until you press STOP. Tap the floating panel to restart it.
+Build:
+GitHub Actions builds the debug APK.
+Open GitHub repository > Actions > Build APK.
+Download the SkyAssistant-debug artifact.
 
-Android 11 test checklist (not yet run on a device or emulator):
-1. Open YouTube, Open WhatsApp, Launch Chrome, Open Settings, Go to Gallery.
-2. Say two commands in a row without tapping anything, also from inside another app.
-3. Open an app that is not installed: it should say so.
-4. Stay silent for 2 minutes, then give a command.
-5. Turn off the internet, then on: listening should recover.
-6. Lock the phone and say a command: it should not open the app.
-7. Press STOP on the panel and in the app: listening and speech should end.
+First use:
+1. Open the app.
+2. Tap Start.
+3. Allow microphone permission.
+4. Allow Display over other apps.
+5. Tap Start again.
 
-Matcher test (computer with Java): see tools/MatcherTest.java
-  javac -d out app/src/main/java/com/sky/assistant/AppMatcher.java tools/MatcherTest.java
-  java -cp out com.sky.assistant.MatcherTest
+Current voice commands:
+- Open / launch / go to <app name>
+- Search ...
+- Send message ...
+- Turn on Wi-Fi
+
+Important:
+This version is an early voice assistant.
+Full AI agent and AccessibilityService features are not implemented yet.
+
+Android 11 device testing:
+The following tests have not yet been completed:
+1. Launch YouTube, WhatsApp, Chrome, Settings and Gallery.
+2. Give consecutive voice commands.
+3. Try opening an app that is not installed.
+4. Test listening after two minutes of silence.
+5. Test internet disconnection and recovery.
+6. Test while the phone is locked.
+7. Test STOP from the panel and app.
+
+Matcher tests:
+javac -d out app/src/main/java/com/sky/assistant/AppMatcher.java tools/MatcherTest.java
+java -cp out com.sky.assistant.MatcherTest
+
+Build commands:
+./gradlew assembleDebug
+./gradlew assembleRelease
+
+Release signing requires:
+SIGNING_KEYSTORE_FILE
+SIGNING_STORE_PASSWORD
+SIGNING_KEY_ALIAS
+SIGNING_KEY_PASSWORD
+
+GitHub Actions secrets:
+SIGNING_KEYSTORE_BASE64
+SIGNING_STORE_PASSWORD
+SIGNING_KEY_ALIAS
+SIGNING_KEY_PASSWORD
+
+Never commit or share the signing key or its passwords.
+Keep a secure offline backup of the signing key.
+Reuse the same key for every future release.
+
+Debug and release APKs use different signing keys.
+A release APK cannot update an installation signed with a different key.

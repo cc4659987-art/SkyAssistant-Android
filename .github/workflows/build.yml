@@ -2,11 +2,22 @@ name: Build APK
 
 on:
   push:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      version_code:
+        description: 'APK version code'
+        required: false
+        default: '3'
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.event.inputs.version_code || '3' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -16,20 +27,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Check version code
+        run: |
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || {
+            echo "Invalid version code"
+            exit 1
+          }
+
       - name: Test App Matcher
         run: |
           mkdir -p out
           javac -d out app/src/main/java/com/sky/assistant/AppMatcher.java tools/MatcherTest.java
           java -cp out com.sky.assistant.MatcherTest
 
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
       - name: Build debug APK
-        run: gradle assembleDebug
+        run: |
+          ./gradlew assembleDebug -PversionCodeOverride="$VERSION_CODE"
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/SkyAssistant-debug-vc$VERSION_CODE.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: SkyAssistant-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: SkyAssistant-debug
+          path: dist/SkyAssistant-debug-*.apk
+          if-no-files-found: error
