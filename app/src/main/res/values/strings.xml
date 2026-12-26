@@ -1,1 +1,4 @@
-<resources><string name="app_name">Sky Assistant</string></resources>
+<resources>
+    <string name="app_name">Sky Assistant</string>
+    <string name="accessibility_description">Lets Sky Assistant read the screen and tap, type, scroll and navigate for you while you have started it. It does nothing after you press Stop.</string>
+</resources>
